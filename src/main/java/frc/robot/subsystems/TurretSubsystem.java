@@ -22,7 +22,7 @@ public class TurretSubsystem extends SubsystemBase{
     private final SparkMax turnTurret;
     private final Supplier<Pose2d> poseSupplier;
     private final Supplier<ChassisSpeeds> chassiSupplier;
-    private final PIDController controller = new PIDController(0.09, 0, 0);
+    private final PIDController controller = new PIDController(0.1, 0, 0);
 
     Translation3d currentTarget = DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
         ? HUB_RED
@@ -47,8 +47,8 @@ public class TurretSubsystem extends SubsystemBase{
     // Apply turret offset to robot pose
     Transform2d turretOffset = 
       new Transform2d(
-        Units.inchesToMeters(TurretConstants.kTurretTransformInchesX),
-        Units.inchesToMeters(TurretConstants.kTurretTransformInchesY),
+        Units.inchesToMeters(0),
+        Units.inchesToMeters(8),
         new Rotation2d());
     Pose2d turretPose = robotPose.plus(turretOffset);
     
@@ -58,7 +58,13 @@ public class TurretSubsystem extends SubsystemBase{
     
     // Calculate field-relative angle to target
     Rotation2d fieldRelativeAngle = Rotation2d.fromRadians(Math.atan2(dY, dX));
-    
+
+    // Rotation2d targeRotation2d = turretPose.getTranslation().minus(poseSupplier.get().getTranslation()).getAngle();
+    // System.out.println("target: " + targeRotation2d);
+
+    // Rotation2d targeRotation2d = target.getTranslation().minus(robotPose.getTranslation()).getAngle();
+    // System.out.println("target rotation: " + targeRotation2d);
+
     // Convert to robot-relative angle
     Rotation2d robotRelativeAngle = fieldRelativeAngle.minus(robotPose.getRotation());
 
@@ -67,8 +73,8 @@ public class TurretSubsystem extends SubsystemBase{
   }
     public void setPivotPosition(double position) {
     // double moddedPosition = MathUtil.inputModulus(position, -3, 3);
-    double moddedPosition = MathUtil.inputModulus(position, -0.25, 0.25);
-    turnTurret.set(controller.calculate(turnTurret.getEncoder().getPosition() / 66.8, moddedPosition));
+    double moddedPosition = MathUtil.inputModulus(position, -3, 3);
+    turnTurret.set(controller.calculate(turnTurret.getEncoder().getPosition(), moddedPosition));
   }
 
     // private void calculateShot(Pose2d robotPose) {
