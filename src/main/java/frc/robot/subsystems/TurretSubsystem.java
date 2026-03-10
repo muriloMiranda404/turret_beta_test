@@ -2,7 +2,13 @@ package frc.robot.subsystems;
 
 import java.util.function.Supplier;
 
+import com.ctre.phoenix6.hardware.Pigeon2;
+import com.revrobotics.PersistMode;
+import com.revrobotics.ResetMode;
 import com.revrobotics.spark.SparkMax;
+import com.revrobotics.spark.config.SparkMaxConfig;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
+
 import static frc.robot.subsystems.FieldConsts.*;
 
 import edu.wpi.first.math.MathUtil;
@@ -23,6 +29,9 @@ public class TurretSubsystem extends SubsystemBase{
     private final Supplier<Pose2d> poseSupplier;
     private final Supplier<ChassisSpeeds> chassiSupplier;
     private final PIDController controller = new PIDController(0.1, 0, 0);
+    private final Pigeon2 pigeon = new Pigeon2(9);
+
+    private final SparkMaxConfig config = new SparkMaxConfig();
 
     Translation3d currentTarget = DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
         ? HUB_RED
@@ -33,6 +42,11 @@ public class TurretSubsystem extends SubsystemBase{
         this.chassiSupplier = chassiSupplier;
         this.poseSupplier = poseSupplier;
         this.turnTurret = new SparkMax(13, SparkMax.MotorType.kBrushless);
+        config.smartCurrentLimit(20)
+        .idleMode(IdleMode.kBrake)
+        .encoder.positionConversionFactor(1/66.8);
+
+        turnTurret.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
         turnTurret.getEncoder().setPosition(0);
     }
 
@@ -59,13 +73,10 @@ public class TurretSubsystem extends SubsystemBase{
     // Calculate field-relative angle to target
     Rotation2d fieldRelativeAngle = Rotation2d.fromRadians(Math.atan2(dY, dX));
 
-    // Rotation2d targeRotation2d = turretPose.getTranslation().minus(poseSupplier.get().getTranslation()).getAngle();
-    // System.out.println("target: " + targeRotation2d);
+    System.out.println("atual: " + turnTurret.getEncoder().getPosition());
+    System.out.println("target: " + controller.getSetpoint());
+    System.out.println("giroscópio " + pigeon.getYaw().getValueAsDouble());
 
-    // Rotation2d targeRotation2d = target.getTranslation().minus(robotPose.getTranslation()).getAngle();
-    // System.out.println("target rotation: " + targeRotation2d);
-
-    // Convert to robot-relative angle
     Rotation2d robotRelativeAngle = fieldRelativeAngle.minus(robotPose.getRotation());
 
     // Command turret
