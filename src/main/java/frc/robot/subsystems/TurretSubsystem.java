@@ -16,15 +16,13 @@ import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.Robot;
-import frc.robot.subsystems.TurretCalculator.ShotData;
 
 public class TurretSubsystem extends SubsystemBase{
     
     private final SparkMax turnTurret;
     private final Supplier<Pose2d> poseSupplier;
     private final Supplier<ChassisSpeeds> chassiSupplier;
-    private final PIDController controller = new PIDController(0.1, 0, 0);
+    private final PIDController controller = new PIDController(0.09, 0, 0);
 
     Translation3d currentTarget = DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
         ? HUB_RED
@@ -36,9 +34,6 @@ public class TurretSubsystem extends SubsystemBase{
         this.poseSupplier = poseSupplier;
         this.turnTurret = new SparkMax(13, SparkMax.MotorType.kBrushless);
         turnTurret.getEncoder().setPosition(0);
-
-        controller.enableContinuousInput(-0.5, 0.5);
-        controller.setTolerance(0.5);
     }
 
     @Override
@@ -52,8 +47,8 @@ public class TurretSubsystem extends SubsystemBase{
     // Apply turret offset to robot pose
     Transform2d turretOffset = 
       new Transform2d(
-        Units.inchesToMeters(0),
-        Units.inchesToMeters(7),
+        Units.inchesToMeters(TurretConstants.kTurretTransformInchesX),
+        Units.inchesToMeters(TurretConstants.kTurretTransformInchesY),
         new Rotation2d());
     Pose2d turretPose = robotPose.plus(turretOffset);
     
@@ -66,17 +61,15 @@ public class TurretSubsystem extends SubsystemBase{
     
     // Convert to robot-relative angle
     Rotation2d robotRelativeAngle = fieldRelativeAngle.minus(robotPose.getRotation());
-    
+
     // Command turret
     this.setPivotPosition(robotRelativeAngle.getDegrees());
   }
-
-    public void setPivotPosition(double position){
-    double moddedPosition = MathUtil.inputModulus(position, -15, 15);
-    System.out.println("setpoint: " + controller.getSetpoint());
-    System.out.println("encoder: " + turnTurret.getEncoder().getPosition());
-    turnTurret.set(controller.calculate(turnTurret.getEncoder().getPosition(), moddedPosition));
-    }
+    public void setPivotPosition(double position) {
+    // double moddedPosition = MathUtil.inputModulus(position, -3, 3);
+    double moddedPosition = MathUtil.inputModulus(position, -0.25, 0.25);
+    turnTurret.set(controller.calculate(turnTurret.getEncoder().getPosition() / 66.8, moddedPosition));
+  }
 
     // private void calculateShot(Pose2d robotPose) {
     //     ChassisSpeeds fieldSpeeds = chassiSupplier.get();
